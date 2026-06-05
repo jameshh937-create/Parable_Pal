@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Parable Pal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Cinzel:wght@400;500;600&family=Lato:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  /* ── Variables ─────────────────────────────────────────── */
+  :root {
+    --parchment:   #f5ede0;
+    --parchment-2: #ede0cc;
+    --ink:         #2b1f14;
+    --ink-light:   #5c4a35;
+    --gold:        #b5893a;
+    --gold-light:  #d4aa6a;
+    --gold-pale:   #f0ddb0;
+    --crimson:     #8b2020;
+    --cream:       #faf6ef;
+    --border:      #d4b98a;
+    --shadow:      rgba(43,31,20,0.12);
+    --panel-w:     340px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Lato', sans-serif;
+    background: var(--parchment);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ── Texture overlay ───────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.6;
+  }
+
+  /* ── Layout ────────────────────────────────────────────── */
+  #app {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ── Header ────────────────────────────────────────────── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 36px;
+    background: var(--ink);
+    border-bottom: 2px solid var(--gold);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .logo-emblem {
+    width: 38px; height: 38px;
+    position: relative; flex-shrink: 0;
+  }
+
+  .logo-emblem svg { width: 100%; height: 100%; }
+
+  .logo-text {
+    display: flex; flex-direction: column; line-height: 1;
+  }
+
+  .logo-text .name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.35rem; font-weight: 600;
+    color: var(--gold-light);
+    letter-spacing: 0.06em;
+  }
+
+  .logo-text .tagline {
+    font-size: 0.68rem; font-weight: 300;
+    color: var(--parchment-2);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .header-actions {
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .tone-wrap {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .tone-wrap label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--parchment-2);
+  }
+
+  .tone-select {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Lato', sans-serif;
+    font-size: 0.82rem;
+    padding: 5px 28px 5px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23b5893a'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  .tone-select option { background: #2b1f14; color: #f5ede0; }
+
+  /* ── Main body ─────────────────────────────────────────── */
+  .workspace {
+    display: flex; flex: 1; overflow: hidden;
+  }
+
+  /* ── Sermon pane ───────────────────────────────────────── */
+  .sermon-pane {
+    flex: 1; display: flex; flex-direction: column;
+    padding: 32px 40px 24px;
+    position: relative; overflow: hidden;
+  }
+
+  .sermon-pane::after {
+    content: '';
+    position: absolute; top: 0; right: 0; bottom: 0; width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--border), transparent);
+  }
+
+  .pane-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--gold);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .pane-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(to right, var(--border), transparent);
+  }
+
+  #sermon-input {
+    flex: 1; resize: none; border: none; outline: none;
+    background: transparent;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.22rem; font-weight: 400; line-height: 1.85;
+    color: var(--ink);
+    caret-color: var(--crimson);
+  }
+
+  #sermon-input::placeholder {
+    color: var(--ink-light); opacity: 0.45;
+    font-style: italic;
+  }
+
+  .sermon-footer {
+    margin-top: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .word-count {
+    font-size: 0.72rem; color: var(--ink-light); letter-spacing: 0.05em;
+  }
+
+  .status-indicator {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.72rem; color: var(--ink-light);
+    opacity: 0; transition: opacity 0.4s;
+  }
+
+  .status-indicator.visible { opacity: 1; }
+
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  /* ── Enhance button & popover ──────────────────────────── */
+  #enhance-btn {
+    position: fixed; z-index: 50;
+    display: none;
+    align-items: center; gap: 6px;
+    padding: 5px 13px;
+    background: var(--ink);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(43,31,20,0.25);
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+
+  #enhance-btn:hover {
+    background: #3a2c1e;
+    border-color: var(--gold-light);
+  }
+
+  #enhance-btn .btn-star { font-size: 0.75rem; }
+
+  /* Popover */
+  #enhance-popover {
+    position: fixed; z-index: 51;
+    display: none;
+    flex-direction: column;
+    width: 420px;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    box-shadow: 0 8px 32px rgba(43,31,20,0.18);
+    overflow: hidden;
+    animation: popIn 0.2s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+
+  #enhance-popover.open { display: flex; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .popover-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--parchment-2);
+  }
+
+  .popover-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--gold);
+  }
+
+  .popover-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-light); font-size: 1rem; line-height: 1;
+    padding: 0 2px;
+    transition: color 0.15s;
+  }
+
+  .popover-close:hover { color: var(--ink); }
+
+  .popover-body {
+    padding: 14px 16px 12px;
+    flex: 1;
+  }
+
+  /* Loading state */
+  .popover-loading {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 0 4px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem; font-style: italic;
+    color: var(--ink-light);
+  }
+
+  .popover-spinner {
+    width: 16px; height: 16px; flex-shrink: 0;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  /* Original vs suggestion */
+  .enhance-section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--gold);
+    margin-bottom: 5px;
+  }
+
+  .enhance-original {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem; line-height: 1.6;
+    color: var(--ink-light);
+    padding: 8px 10px;
+    background: rgba(181,137,58,0.06);
+    border-left: 2px solid var(--border);
+    border-radius: 0 3px 3px 0;
+    margin-bottom: 12px;
+    font-style: italic;
+  }
+
+  .enhance-suggestion {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem; line-height: 1.7;
+    color: var(--ink);
+    padding: 10px 12px;
+    background: rgba(181,137,58,0.1);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 3px 3px 0;
+    margin-bottom: 14px;
+  }
+
+  .popover-actions {
+    display: flex; gap: 8px; justify-content: flex-end;
+  }
+
+  .accept-btn {
+    padding: 6px 20px;
+    background: var(--ink); color: var(--gold-light);
+    border: 1px solid var(--gold);
+    border-radius: 3px; cursor: pointer;
+    font-family: 'Cinzel', serif; font-size: 0.68rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    transition: background 0.15s;
+  }
+
+  .accept-btn:hover { background: #3a2c1e; }
+
+  .decline-btn {
+    padding: 6px 16px;
+    background: transparent; color: var(--ink-light);
+    border: 1px solid var(--border);
+    border-radius: 3px; cursor: pointer;
+    font-family: 'Cinzel', serif; font-size: 0.68rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .decline-btn:hover { border-color: var(--ink-light); color: var(--ink); }
+
+  .enhance-error {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem; font-style: italic;
+    color: var(--crimson); padding: 4px 0;
+  }
+
+  /* ── Verses panel ──────────────────────────────────────── */
+  .verses-panel {
+    width: var(--panel-w); flex-shrink: 0;
+    display: flex; flex-direction: column;
+    background: var(--ink);
+    padding: 28px 0 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .verses-panel::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .panel-header {
+    padding: 0 24px 18px;
+    flex-shrink: 0;
+  }
+
+  .panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--gold);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .panel-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(to right, var(--gold), transparent);
+    opacity: 0.4;
+  }
+
+  .verses-list {
+    flex: 1; overflow-y: auto; padding: 0 16px 24px;
+  }
+
+  .verses-list::-webkit-scrollbar { width: 3px; }
+  .verses-list::-webkit-scrollbar-track { background: transparent; }
+  .verses-list::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; opacity: 0.5; }
+
+  /* ── Verse card ────────────────────────────────────────── */
+  .verse-card {
+    display: flex; align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid rgba(181,137,58,0.18);
+    background: rgba(245,237,224,0.04);
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    animation: slideIn 0.3s ease both;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(18px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .verse-card:hover {
+    background: rgba(181,137,58,0.12);
+    border-color: rgba(181,137,58,0.5);
+    transform: translateX(-2px);
+  }
+
+  .verse-card:active { transform: translateX(0); }
+
+  .verse-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(181,137,58,0.15);
+    border: 1px solid rgba(181,137,58,0.35);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel', serif; font-size: 0.65rem;
+    color: var(--gold-light); flex-shrink: 0;
+  }
+
+  .verse-ref {
+    flex: 1;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem; font-weight: 500;
+    color: var(--parchment);
+    line-height: 1.3;
+  }
+
+  .verse-ref span {
+    display: block; font-size: 0.72rem;
+    font-family: 'Lato', sans-serif; font-weight: 300;
+    color: var(--gold-light); margin-top: 1px;
+    letter-spacing: 0.04em;
+  }
+
+  .verse-arrow {
+    color: rgba(181,137,58,0.4); font-size: 0.8rem;
+    transition: color 0.2s, transform 0.2s;
+  }
+
+  .verse-card:hover .verse-arrow {
+    color: var(--gold-light); transform: translateX(2px);
+  }
+
+  /* ── Empty / loading states ────────────────────────────── */
+  .panel-empty {
+    padding: 28px 20px;
+    text-align: center;
+    color: rgba(181,137,58,0.35);
+  }
+
+  .panel-empty .icon { font-size: 2rem; margin-bottom: 10px; }
+
+  .panel-empty p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem; font-style: italic; line-height: 1.6;
+  }
+
+  .skeleton-card {
+    height: 58px; border-radius: 4px; margin-bottom: 8px;
+    background: linear-gradient(90deg,
+      rgba(181,137,58,0.06) 25%,
+      rgba(181,137,58,0.13) 50%,
+      rgba(181,137,58,0.06) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     PASSAGE VIEW
+  ══════════════════════════════════════════════════════════ */
+  #passage-view {
+    position: fixed; inset: 0; z-index: 100;
+    display: none; flex-direction: column;
+    background: var(--cream);
+  }
+
+  #passage-view.open { display: flex; animation: fadeUp 0.35s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .passage-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 36px;
+    background: var(--ink);
+    border-bottom: 2px solid var(--gold);
+    flex-shrink: 0;
+  }
+
+  .passage-header .back-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: 1px solid rgba(181,137,58,0.45);
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif; font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 7px 16px; border-radius: 3px; cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .passage-header .back-btn:hover {
+    background: rgba(181,137,58,0.15); border-color: var(--gold);
+  }
+
+  .passage-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem; font-weight: 500;
+    color: var(--gold-light); letter-spacing: 0.06em;
+    text-align: center;
+  }
+
+  .passage-nav-btns {
+    display: flex; gap: 8px;
+  }
+
+  .nav-btn {
+    background: none; border: 1px solid rgba(181,137,58,0.45);
+    color: var(--gold-light); padding: 6px 14px;
+    border-radius: 3px; cursor: pointer; font-size: 0.85rem;
+    transition: background 0.2s, border-color 0.2s;
+    font-family: 'Cinzel', serif; letter-spacing: 0.08em;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    background: rgba(181,137,58,0.15); border-color: var(--gold);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.25; cursor: not-allowed;
+  }
+
+  #full-chapter-btn {
+    border-color: rgba(181,137,58,0.7);
+    color: var(--gold-light);
+    margin-right: 6px;
+  }
+
+  #full-chapter-btn:hover {
+    background: rgba(181,137,58,0.15);
+    border-color: var(--gold);
+  }
+
+  /* Chapter view back bar */
+  .chapter-back-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    background: rgba(181,137,58,0.08);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .chapter-back-link {
+    background: none; border: none; cursor: pointer;
+    font-family: 'Cinzel', serif; font-size: 0.68rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gold); padding: 0;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .chapter-back-link:hover { color: var(--gold-light); }
+
+  .chapter-back-sep {
+    color: var(--border); font-size: 0.8rem;
+  }
+
+  .chapter-back-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem; font-style: italic;
+    color: var(--ink-light);
+  }
+
+  /* Highlight the specific passage within the chapter */
+  mark.chapter-highlight {
+    background: rgba(181,137,58,0.22);
+    color: inherit;
+    border-radius: 2px;
+    padding: 1px 0;
+  }
+
+  /* Passage counter */
+  .passage-counter {
+    font-family: 'Cinzel', serif; font-size: 0.68rem;
+    color: rgba(181,137,58,0.6); letter-spacing: 0.12em;
+    margin: 0 4px;
+    white-space: nowrap;
+  }
+
+  /* Passage body */
+  .passage-body {
+    flex: 1; overflow-y: auto;
+    display: flex; justify-content: center;
+    padding: 60px 24px 60px;
+  }
+
+  .passage-content {
+    max-width: 680px; width: 100%;
+  }
+
+  .passage-ref-heading {
+    font-family: 'Cinzel', serif;
+    font-size: 1.6rem; font-weight: 500;
+    color: var(--crimson); margin-bottom: 6px;
+    letter-spacing: 0.04em;
+  }
+
+  .passage-divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(to right, var(--gold), transparent);
+    margin-bottom: 32px;
+  }
+
+  .passage-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.28rem; font-weight: 400;
+    line-height: 2; color: var(--ink);
+  }
+
+  .passage-text .verse-number-inline {
+    font-size: 0.65rem; vertical-align: super;
+    color: var(--gold); font-family: 'Lato', sans-serif;
+    margin-right: 2px; font-weight: 400;
+  }
+
+  .passage-loading {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 200px; gap: 16px;
+    color: var(--ink-light);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem; font-style: italic;
+  }
+
+  .passage-spinner {
+    width: 36px; height: 36px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .passage-error {
+    padding: 32px; text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem; color: var(--crimson); font-style: italic;
+  }
+
+  /* ── Mobile tab bar ────────────────────────────────────── */
+  .mobile-tabs {
+    display: none;
+    flex-shrink: 0;
+    background: var(--ink);
+    border-bottom: 1px solid rgba(181,137,58,0.3);
+  }
+
+  .tab-btn {
+    flex: 1; padding: 11px 8px;
+    background: none; border: none; cursor: pointer;
+    font-family: 'Cinzel', serif; font-size: 0.65rem;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(181,137,58,0.5);
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
+  .tab-btn.active {
+    color: var(--gold-light);
+    border-bottom-color: var(--gold);
+  }
+
+  .tab-badge {
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 0.55rem; font-family: 'Lato', sans-serif;
+    border-radius: 8px; padding: 1px 5px;
+    font-weight: 400; letter-spacing: 0;
+    opacity: 0; transition: opacity 0.2s;
+  }
+
+  .tab-badge.visible { opacity: 1; }
+
+  /* ── Responsive tweaks ─────────────────────────────────── */
+  @media (max-width: 700px) {
+    html, body { overflow: auto; }
+
+    #app { height: 100dvh; overflow: hidden; }
+
+    /* Header compacts */
+    header { padding: 10px 14px; }
+    .logo-text .tagline { display: none; }
+    .logo-text .name { font-size: 1.1rem; }
+    .logo-emblem { width: 30px; height: 30px; }
+    .logo { gap: 10px; }
+    .tone-wrap label { display: none; }
+    .tone-select { font-size: 0.78rem; padding: 5px 24px 5px 8px; }
+
+    /* Show tab bar */
+    .mobile-tabs { display: flex; }
+
+    /* Workspace stacks vertically, tabs control visibility */
+    .workspace {
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sermon-pane {
+      padding: 16px 16px 12px;
+      flex: 1;
+      display: none;
+      overflow: hidden;
+    }
+
+    .sermon-pane.tab-active { display: flex; }
+
+    .verses-panel {
+      width: 100%;
+      flex: 1;
+      display: none;
+      overflow: hidden;
+      padding-top: 18px;
+    }
+
+    .verses-panel.tab-active { display: flex; }
+
+    /* Passage view header stacks on mobile */
+    .passage-header {
+      flex-wrap: wrap;
+      padding: 10px 14px 8px;
+      gap: 8px;
+    }
+
+    .passage-header .back-btn {
+      font-size: 0.62rem; padding: 6px 10px;
+    }
+
+    .passage-title {
+      font-size: 0.85rem;
+      order: -1;
+      width: 100%;
+      text-align: left;
+      padding-bottom: 2px;
+      border-bottom: 1px solid rgba(181,137,58,0.2);
+    }
+
+    .passage-nav-btns {
+      flex-wrap: wrap; gap: 6px;
+      justify-content: flex-end;
+      flex: 1;
+    }
+
+    #full-chapter-btn { margin-right: 0; font-size: 0.7rem; padding: 5px 10px; }
+    .nav-btn          { font-size: 0.7rem; padding: 5px 10px; }
+    .passage-counter  { font-size: 0.62rem; }
+
+    .passage-body { padding: 28px 16px 40px; }
+    .passage-ref-heading { font-size: 1.3rem; }
+    .passage-text { font-size: 1.1rem; line-height: 1.9; }
+
+    /* Chapter back bar wraps on mobile */
+    .chapter-back-bar { flex-wrap: wrap; gap: 6px; }
+    .chapter-back-sep { display: none; }
+    .chapter-back-label { font-size: 0.82rem; width: 100%; }
+
+    /* Enhance popover goes full-width on mobile */
+    #enhance-popover {
+      width: calc(100vw - 24px) !important;
+      left: 12px !important;
+      right: 12px !important;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    /* Enhance button stays usable */
+    #enhance-btn { font-size: 0.65rem; padding: 5px 10px; }
+  }
+
+  @media (max-width: 400px) {
+    .passage-nav-btns { gap: 4px; }
+    #full-chapter-btn, .nav-btn { padding: 5px 8px; font-size: 0.65rem; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="logo">
+      <div class="logo-emblem">
+        <svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="19" cy="19" r="18" stroke="#b5893a" stroke-width="1.2"/>
+          <!-- Cross -->
+          <line x1="19" y1="7" x2="19" y2="31" stroke="#d4aa6a" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="10" y1="14" x2="28" y2="14" stroke="#d4aa6a" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- Olive branch left -->
+          <path d="M10 24 Q7 20 11 18" stroke="#b5893a" stroke-width="1" fill="none" stroke-linecap="round"/>
+          <ellipse cx="10.5" cy="21" rx="2" ry="1.2" fill="#b5893a" transform="rotate(-25 10.5 21)" opacity="0.7"/>
+          <!-- Olive branch right -->
+          <path d="M28 24 Q31 20 27 18" stroke="#b5893a" stroke-width="1" fill="none" stroke-linecap="round"/>
+          <ellipse cx="27.5" cy="21" rx="2" ry="1.2" fill="#b5893a" transform="rotate(25 27.5 21)" opacity="0.7"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="name">Parable Pal</span>
+        <span class="tagline">Scripture for every sermon</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="tone-wrap">
+        <label for="tone-select">Tone</label>
+        <select class="tone-select" id="tone-select">
+          <option value="inspirational">Inspirational</option>
+          <option value="neutral" selected>Neutral</option>
+          <option value="solemn">Solemn</option>
+          <option value="evangelical">Evangelical</option>
+          <option value="contemplative">Contemplative</option>
+          <option value="prophetic">Prophetic</option>
+          <option value="pastoral">Pastoral</option>
+          <option value="celebratory">Celebratory</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Mobile tab bar ── -->
+  <div class="mobile-tabs">
+    <button class="tab-btn active" id="tab-sermon" onclick="switchTab('sermon')">
+      ✍ Sermon
+    </button>
+    <button class="tab-btn" id="tab-passages" onclick="switchTab('passages')">
+      ✦ Passages <span class="tab-badge" id="tab-badge"></span>
+    </button>
+  </div>
+
+  <!-- ── Workspace ── -->
+  <div class="workspace">
+
+    <!-- Sermon editor -->
+    <div class="sermon-pane tab-active">
+      <div class="pane-label">Your Sermon</div>
+      <textarea
+        id="sermon-input"
+        placeholder="Begin writing your sermon here… As you write, Parable Pal will suggest relevant Scripture passages to your right."
+        spellcheck="true"
+      ></textarea>
+      <div class="sermon-footer">
+        <span class="word-count" id="word-count">0 words</span>
+        <div class="status-indicator" id="status-indicator">
+          <div class="status-dot"></div>
+          <span id="status-text">Finding passages…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verses panel -->
+    <div class="verses-panel">
+      <div class="panel-header">
+        <div class="panel-title">Scripture Passages</div>
+      </div>
+      <div class="verses-list" id="verses-list">
+        <div class="panel-empty" id="panel-empty">
+          <div class="icon">✦</div>
+          <p>Passages will appear here as you write your sermon.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /workspace -->
+</div><!-- /app -->
+
+<!-- ── Enhance floating button ── -->
+<button id="enhance-btn">
+  <span class="btn-star">✦</span> Enhance
+</button>
+
+<!-- ── Enhance popover ── -->
+<div id="enhance-popover">
+  <div class="popover-header">
+    <span class="popover-label">✦ Enhance Selection</span>
+    <button class="popover-close" id="popover-close" title="Close">✕</button>
+  </div>
+  <div class="popover-body" id="popover-body">
+    <!-- filled dynamically -->
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PASSAGE VIEW (full screen overlay)
+══════════════════════════════════════════════════════ -->
+<div id="passage-view">
+  <div class="passage-header">
+    <button class="back-btn" id="back-btn">
+      ← Return to Sermon
+    </button>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="passage-title" id="passage-title">—</span>
+    </div>
+    <div class="passage-nav-btns" style="display:flex;align-items:center;gap:8px;">
+      <button class="nav-btn" id="full-chapter-btn">&#9780; Full Chapter</button>
+      <button class="nav-btn" id="prev-btn">&#8592; Prev</button>
+      <span class="passage-counter" id="passage-counter"></span>
+      <button class="nav-btn" id="next-btn">Next &#8594;</button>
+    </div>
+  </div>
+  <div class="passage-body">
+    <div class="passage-content" id="passage-content">
+      <div class="passage-loading" id="passage-loading">
+        <div class="passage-spinner"></div>
+        <span>Retrieving passage…</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  Mobile tabs
+// ═══════════════════════════════════════════════════════════
+function switchTab(tab) {
+  const sermonPane   = document.querySelector('.sermon-pane');
+  const versesPanel  = document.querySelector('.verses-panel');
+  const tabSermon    = document.getElementById('tab-sermon');
+  const tabPassages  = document.getElementById('tab-passages');
+
+  if (tab === 'sermon') {
+    sermonPane.classList.add('tab-active');
+    versesPanel.classList.remove('tab-active');
+    tabSermon.classList.add('active');
+    tabPassages.classList.remove('active');
+  } else {
+    versesPanel.classList.add('tab-active');
+    sermonPane.classList.remove('tab-active');
+    tabPassages.classList.add('active');
+    tabSermon.classList.remove('active');
+  }
+}
+
+function updateTabBadge(count) {
+  const badge = document.getElementById('tab-badge');
+  if (!badge) return;
+  if (count > 0) {
+    badge.textContent = count;
+    badge.classList.add('visible');
+  } else {
+    badge.classList.remove('visible');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  State
+// ═══════════════════════════════════════════════════════════
+const BOOK_NAMES = {
+  GEN:"Genesis",EXO:"Exodus",LEV:"Leviticus",NUM:"Numbers",DEU:"Deuteronomy",
+  JOS:"Joshua",JDG:"Judges",RUT:"Ruth","1SA":"1 Samuel","2SA":"2 Samuel",
+  "1KI":"1 Kings","2KI":"2 Kings","1CH":"1 Chronicles","2CH":"2 Chronicles",
+  EZR:"Ezra",NEH:"Nehemiah",EST:"Esther",JOB:"Job",PSA:"Psalms",PRO:"Proverbs",
+  ECC:"Ecclesiastes",SNG:"Song of Solomon",ISA:"Isaiah",JER:"Jeremiah",
+  LAM:"Lamentations",EZK:"Ezekiel",DAN:"Daniel",HOS:"Hosea",JOL:"Joel",
+  AMO:"Amos",OBA:"Obadiah",JON:"Jonah",MIC:"Micah",NAM:"Nahum",HAB:"Habakkuk",
+  ZEP:"Zephaniah",HAG:"Haggai",ZEC:"Zechariah",MAL:"Malachi",
+  MAT:"Matthew",MRK:"Mark",LUK:"Luke",JHN:"John",ACT:"Acts",ROM:"Romans",
+  "1CO":"1 Corinthians","2CO":"2 Corinthians",GAL:"Galatians",EPH:"Ephesians",
+  PHP:"Philippians",COL:"Colossians","1TH":"1 Thessalonians","2TH":"2 Thessalonians",
+  "1TI":"1 Timothy","2TI":"2 Timothy",TIT:"Titus",PHM:"Philemon",HEB:"Hebrews",
+  JAS:"James","1PE":"1 Peter","2PE":"2 Peter","1JN":"1 John","2JN":"2 John",
+  "3JN":"3 John",JUD:"Jude",REV:"Revelation"
+};
+
+let verses = [];          // [{book, chapter, start_verse, end_verse}]
+let debounceTimer = null;
+let currentIndex  = 0;
+
+// ═══════════════════════════════════════════════════════════
+//  Helpers
+// ═══════════════════════════════════════════════════════════
+function bookName(code) {
+  return BOOK_NAMES[code] || code;
+}
+
+function formatRef(v) {
+  const name = bookName(v.book);
+  const vs = v.start_verse === v.end_verse
+    ? v.start_verse
+    : `${v.start_verse}–${v.end_verse}`;
+  return `${name} ${v.chapter}:${vs}`;
+}
+
+function wordCount(text) {
+  return text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Verse fetching
+// ═══════════════════════════════════════════════════════════
+function setStatus(visible, text='Finding passages…') {
+  const el = document.getElementById('status-indicator');
+  const tx = document.getElementById('status-text');
+  tx.textContent = text;
+  el.classList.toggle('visible', visible);
+}
+
+function renderSkeletons() {
+  const list = document.getElementById('verses-list');
+  list.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const sk = document.createElement('div');
+    sk.className = 'skeleton-card';
+    sk.style.animationDelay = `${i * 0.12}s`;
+    list.appendChild(sk);
+  }
+}
+
+function renderVerses() {
+  const list = document.getElementById('verses-list');
+  list.innerHTML = '';
+
+  if (!verses.length) {
+    updateTabBadge(0);
+    list.innerHTML = `
+      <div class="panel-empty" id="panel-empty">
+        <div class="icon">✦</div>
+        <p>No passages found. Try writing a bit more.</p>
+      </div>`;
+    return;
+  }
+
+  updateTabBadge(verses.length);
+
+  verses.forEach((v, i) => {
+    const card = document.createElement('div');
+    card.className = 'verse-card';
+    card.style.animationDelay = `${i * 0.07}s`;
+
+    card.innerHTML = `
+      <div class="verse-num">${i + 1}</div>
+      <div class="verse-ref">
+        ${bookName(v.book)} ${v.chapter}
+        <span>${v.start_verse === v.end_verse ? `v. ${v.start_verse}` : `vv. ${v.start_verse}–${v.end_verse}`}</span>
+      </div>
+      <div class="verse-arrow">›</div>
+    `;
+
+    card.addEventListener('click', () => openPassage(i));
+    list.appendChild(card);
+  });
+}
+
+async function fetchVerses() {
+  const sermon = document.getElementById('sermon-input').value.trim();
+  const tone   = document.getElementById('tone-select').value;
+
+  if (wordCount(sermon) < 20) {
+    verses = [];
+    renderVerses();
+    setStatus(false);
+    return;
+  }
+
+  setStatus(true, 'Finding passages…');
+  renderSkeletons();
+
+  try {
+    const res = await fetch('/verses/get_verses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sermon, tone })
+    });
+
+    if (!res.ok) throw new Error('Request failed');
+
+    const data = await res.json();
+    verses = data.verses || [];
+    renderVerses();
+    setStatus(false);
+  } catch (err) {
+    console.error(err);
+    verses = [];
+    document.getElementById('verses-list').innerHTML = `
+      <div class="panel-empty">
+        <div class="icon">⚠</div>
+        <p>Could not fetch passages. Please try again shortly.</p>
+      </div>`;
+    setStatus(false);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Passage view
+// ═══════════════════════════════════════════════════════════
+function openPassage(index) {
+  currentIndex = index;
+  document.getElementById('passage-view').classList.add('open');
+  loadPassage(index);
+}
+
+function closePassage() {
+  document.getElementById('passage-view').classList.remove('open');
+}
+
+function updateNavButtons() {
+  document.getElementById('prev-btn').disabled = currentIndex === 0;
+  document.getElementById('next-btn').disabled = currentIndex === verses.length - 1;
+  document.getElementById('passage-counter').textContent =
+    `${currentIndex + 1} / ${verses.length}`;
+}
+
+async function loadPassage(index) {
+  const v = verses[index];
+  document.getElementById('passage-title').textContent = formatRef(v);
+  updateNavButtons();
+
+  const content = document.getElementById('passage-content');
+  content.innerHTML = `
+    <div class="passage-loading">
+      <div class="passage-spinner"></div>
+      <span>Retrieving passage…</span>
+    </div>`;
+
+  try {
+    const params = new URLSearchParams({
+      book: v.book,
+      chapter: v.chapter,
+      start_verse: v.start_verse,
+      end_verse: v.end_verse
+    });
+
+    const res = await fetch(`/verses/get_verse_info?${params}`);
+    if (!res.ok) throw new Error('Failed to fetch passage');
+
+    const data = await res.json();
+    renderPassage(v, data);
+  } catch (err) {
+    console.error(err);
+    content.innerHTML = `
+      <div class="passage-error">
+        Could not load this passage. Please check your connection and try again.
+      </div>`;
+  }
+}
+
+function renderPassage(v, data) {
+  const content = document.getElementById('passage-content');
+
+  // Try to pull text from the YouVersion API response
+  // Expected shape: { data: { passages: [{ content: "...", verses: [{...}] }] } }
+  let passageHtml = '';
+
+  try {
+    const passages = data?.data?.passages;
+    if (passages && passages.length > 0) {
+      // Build from verses array if available
+      const verseItems = passages[0].verses || [];
+      if (verseItems.length > 0) {
+        passageHtml = verseItems.map(vItem => {
+          const num = vItem.verse_start ?? '';
+          const text = (vItem.content ?? '').replace(/\n/g, ' ').trim();
+          return `<sup class="verse-number-inline">${num}</sup>${text} `;
+        }).join('');
+      } else {
+        // Fallback: raw content string
+        passageHtml = (passages[0].content ?? '').replace(/\n/g, '<br/>');
+      }
+    } else if (data?.content) {
+      passageHtml = data.content.replace(/\n/g, '<br/>');
+    } else {
+      passageHtml = '<em>Passage text unavailable.</em>';
+    }
+  } catch (_) {
+    passageHtml = '<em>Could not parse passage text.</em>';
+  }
+
+  content.innerHTML = `
+    <h1 class="passage-ref-heading">${formatRef(v)}</h1>
+    <div class="passage-divider"></div>
+    <div class="passage-text">${passageHtml}</div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Full chapter
+// ═══════════════════════════════════════════════════════════
+document.getElementById('full-chapter-btn').addEventListener('click', () => {
+  const v = verses[currentIndex];
+  loadFullChapter(v);
+});
+
+async function loadFullChapter(v) {
+  const content = document.getElementById('passage-content');
+  const chapterLabel = `${bookName(v.book)} ${v.chapter}`;
+
+  document.getElementById('passage-title').textContent = chapterLabel;
+  document.getElementById('prev-btn').disabled = true;
+  document.getElementById('next-btn').disabled = true;
+  document.getElementById('full-chapter-btn').disabled = true;
+  document.getElementById('passage-counter').textContent = '';
+
+  content.innerHTML = `
+    <div class="passage-loading">
+      <div class="passage-spinner"></div>
+      <span>Loading ${chapterLabel}…</span>
+    </div>`;
+
+  try {
+    // Fetch chapter and passage text in parallel
+    const chapterParams = new URLSearchParams({ book: v.book, chapter: v.chapter });
+    const passageParams = new URLSearchParams({
+      book: v.book, chapter: v.chapter,
+      start_verse: v.start_verse, end_verse: v.end_verse
+    });
+
+    const [chapterRes, passageRes] = await Promise.all([
+      fetch(`/verses/get_full_chapter?${chapterParams}`),
+      fetch(`/verses/get_verse_info?${passageParams}`)
+    ]);
+
+    if (!chapterRes.ok) throw new Error('Failed to load chapter');
+
+    const chapterData = await chapterRes.json();
+    const passageData = passageRes.ok ? await passageRes.json() : null;
+
+    // Extract plain text from each response
+    const chapterText = extractPlainText(chapterData);
+    const passageText = passageData ? extractPlainText(passageData) : null;
+
+    renderFullChapter(v, chapterText, passageText, chapterLabel);
+  } catch (err) {
+    console.error(err);
+    content.innerHTML = `
+      <div class="chapter-back-bar">
+        <button class="chapter-back-link" id="chapter-back-err">← Back to passage</button>
+      </div>
+      <div class="passage-error" style="padding:32px;">
+        Could not load the full chapter. Please try again.
+      </div>`;
+    document.getElementById('chapter-back-err').addEventListener('click', () => restorePassageView(v));
+  }
+}
+
+// Pull plain text out of a YouVersion API response regardless of shape
+function extractPlainText(data) {
+  try {
+    const passages = data?.data?.passages;
+    if (passages && passages.length > 0) {
+      const verseItems = passages[0].verses || [];
+      if (verseItems.length > 0) {
+        return verseItems.map(vi => (vi.content ?? '').trim()).join(' ');
+      }
+      return (passages[0].content ?? '').trim();
+    }
+    return (data?.content ?? '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+function renderFullChapter(v, chapterText, passageText, chapterLabel) {
+  const content = document.getElementById('passage-content');
+
+  let chapterHtml = '';
+  if (chapterText) {
+    if (passageText && passageText.length > 10) {
+      // Find the passage within the chapter using the first and last ~30 chars as anchors
+      // (guards against minor punctuation differences at the edges)
+      const needle = passageText.trim();
+      const idx = chapterText.indexOf(needle);
+      if (idx !== -1) {
+        const before = escapeHtml(chapterText.slice(0, idx));
+        const match  = escapeHtml(chapterText.slice(idx, idx + needle.length));
+        const after  = escapeHtml(chapterText.slice(idx + needle.length));
+        chapterHtml  = `${before}<mark class="chapter-highlight" id="chapter-hl">${match}</mark>${after}`;
+      } else {
+        // Fallback: fuzzy — find the first ~8 words of the passage
+        const firstWords = needle.split(/\s+/).slice(0, 8).join(' ');
+        const fuzzyIdx = chapterText.indexOf(firstWords);
+        if (fuzzyIdx !== -1) {
+          const endMarker = needle.split(/\s+/).slice(-6).join(' ');
+          const endIdx = chapterText.indexOf(endMarker, fuzzyIdx);
+          const endPos = endIdx !== -1 ? endIdx + endMarker.length : fuzzyIdx + needle.length;
+          const before = escapeHtml(chapterText.slice(0, fuzzyIdx));
+          const match  = escapeHtml(chapterText.slice(fuzzyIdx, endPos));
+          const after  = escapeHtml(chapterText.slice(endPos));
+          chapterHtml  = `${before}<mark class="chapter-highlight" id="chapter-hl">${match}</mark>${after}`;
+        } else {
+          chapterHtml = escapeHtml(chapterText);
+        }
+      }
+    } else {
+      chapterHtml = escapeHtml(chapterText);
+    }
+  } else {
+    chapterHtml = '<em>Chapter text unavailable.</em>';
+  }
+
+  content.innerHTML = `
+    <div class="chapter-back-bar">
+      <button class="chapter-back-link" id="chapter-back-btn">← Back to passage</button>
+      <span class="chapter-back-sep">|</span>
+      <span class="chapter-back-label">Viewing full chapter · highlighted: ${formatRef(v)}</span>
+    </div>
+    <h1 class="passage-ref-heading" style="margin-top:32px;">${chapterLabel}</h1>
+    <div class="passage-divider"></div>
+    <div class="passage-text">${chapterHtml}</div>
+  `;
+
+  document.getElementById('chapter-back-btn').addEventListener('click', () => restorePassageView(v));
+
+  const hl = content.querySelector('#chapter-hl');
+  if (hl) {
+    setTimeout(() => hl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+  }
+}
+
+function restorePassageView(v) {
+  document.getElementById('passage-title').textContent = formatRef(v);
+  updateNavButtons();
+  document.getElementById('full-chapter-btn').disabled = false;
+  loadPassage(currentIndex);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Event listeners
+// ═══════════════════════════════════════════════════════════
+document.getElementById('sermon-input').addEventListener('input', function () {
+  const wc = wordCount(this.value);
+  document.getElementById('word-count').textContent =
+    `${wc} word${wc !== 1 ? 's' : ''}`;
+
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(fetchVerses, 2000);
+});
+
+document.getElementById('tone-select').addEventListener('change', () => {
+  clearTimeout(debounceTimer);
+  if (wordCount(document.getElementById('sermon-input').value) >= 20) {
+    debounceTimer = setTimeout(fetchVerses, 300);
+  }
+});
+
+document.getElementById('back-btn').addEventListener('click', closePassage);
+
+document.getElementById('prev-btn').addEventListener('click', () => {
+  if (currentIndex > 0) {
+    currentIndex--;
+    loadPassage(currentIndex);
+  }
+});
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  if (currentIndex < verses.length - 1) {
+    currentIndex++;
+    loadPassage(currentIndex);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
+//  Enhance feature
+// ═══════════════════════════════════════════════════════════
+const enhanceBtn    = document.getElementById('enhance-btn');
+const enhancePopover= document.getElementById('enhance-popover');
+const popoverBody   = document.getElementById('popover-body');
+const popoverClose  = document.getElementById('popover-close');
+
+let selectedText  = '';
+let selectionStart = 0;
+let selectionEnd   = 0;
+let pendingSuggestion = '';
+
+// Show/hide the Enhance button on selection change
+document.addEventListener('selectionchange', () => {
+  const textarea = document.getElementById('sermon-input');
+  const active = document.activeElement;
+
+  // Only act on selections inside the sermon textarea
+  if (active !== textarea) {
+    // Don't hide if popover is open — user may have clicked into it
+    if (!enhancePopover.classList.contains('open')) hideEnhanceBtn();
+    return;
+  }
+
+  const start = textarea.selectionStart;
+  const end   = textarea.selectionEnd;
+  const text  = textarea.value.substring(start, end).trim();
+
+  if (text.length > 5) {
+    selectedText   = text;
+    selectionStart = start;
+    selectionEnd   = end;
+    positionEnhanceBtn(textarea);
+  } else {
+    if (!enhancePopover.classList.contains('open')) hideEnhanceBtn();
+  }
+});
+
+function positionEnhanceBtn(textarea) {
+  // Measure where the selection ends using a mirror div technique
+  const coords = getCaretCoords(textarea, textarea.selectionEnd);
+  const taRect = textarea.getBoundingClientRect();
+
+  const btnX = Math.min(taRect.left + coords.left, taRect.right - 110);
+  const btnY = taRect.top  + coords.top + coords.height + 4;
+
+  enhanceBtn.style.left = `${btnX}px`;
+  enhanceBtn.style.top  = `${Math.min(btnY, window.innerHeight - 60)}px`;
+  enhanceBtn.style.display = 'flex';
+}
+
+function hideEnhanceBtn() {
+  enhanceBtn.style.display = 'none';
+}
+
+// Minimal caret-coordinate helper for a textarea
+function getCaretCoords(textarea, pos) {
+  const div = document.createElement('div');
+  const style = window.getComputedStyle(textarea);
+  ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing',
+   'paddingTop','paddingRight','paddingBottom','paddingLeft',
+   'borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth',
+   'width','boxSizing','whiteSpace','wordWrap','overflowWrap'].forEach(p => {
+    div.style[p] = style[p];
+  });
+  div.style.position   = 'absolute';
+  div.style.visibility = 'hidden';
+  div.style.whiteSpace = 'pre-wrap';
+  div.style.overflow   = 'hidden';
+  document.body.appendChild(div);
+
+  const textBefore = textarea.value.substring(0, pos);
+  div.textContent  = textBefore;
+
+  const span = document.createElement('span');
+  span.textContent = textarea.value.substring(pos) || '.';
+  div.appendChild(span);
+
+  // Account for scroll
+  div.scrollTop = textarea.scrollTop;
+
+  const spanRect = span.getBoundingClientRect();
+  const divRect  = div.getBoundingClientRect();
+  document.body.removeChild(div);
+
+  const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+  return {
+    left:   spanRect.left - divRect.left,
+    top:    spanRect.top  - divRect.top - textarea.scrollTop,
+    height: lineHeight
+  };
+}
+
+// Open popover when Enhance is clicked
+enhanceBtn.addEventListener('click', async () => {
+  if (!selectedText) return;
+
+  // Position popover near button
+  const btnRect = enhanceBtn.getBoundingClientRect();
+  enhancePopover.style.left = `${Math.min(btnRect.left, window.innerWidth - 440)}px`;
+  const topCandidate = btnRect.bottom + 6;
+  enhancePopover.style.top = `${Math.min(topCandidate, window.innerHeight - 260)}px`;
+
+  hideEnhanceBtn();
+  enhancePopover.classList.add('open');
+  pendingSuggestion = '';
+
+  popoverBody.innerHTML = `
+    <div class="popover-loading">
+      <div class="popover-spinner"></div>
+      Enhancing your selection…
+    </div>`;
+
+  try {
+    const sermon = document.getElementById('sermon-input').value;
+    const tone   = document.getElementById('tone-select').value;
+
+    const res = await fetch('/enhance_writing/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sermon, section: selectedText, index: selectionStart, tone })
+    });
+
+    if (!res.ok) throw new Error('Request failed');
+    const data = await res.json();
+    pendingSuggestion = data.new_section || '';
+    renderEnhanceSuggestion();
+  } catch (err) {
+    console.error(err);
+    popoverBody.innerHTML = `
+      <div class="enhance-error">Could not enhance this selection. Please try again.</div>
+      <div class="popover-actions">
+        <button class="decline-btn" id="err-close-btn">Close</button>
+      </div>`;
+    document.getElementById('err-close-btn').addEventListener('click', closePopover);
+  }
+});
+
+function renderEnhanceSuggestion() {
+  popoverBody.innerHTML = `
+    <div class="enhance-section-label">Original</div>
+    <div class="enhance-original">${escapeHtml(selectedText)}</div>
+    <div class="enhance-section-label">Suggestion</div>
+    <div class="enhance-suggestion">${escapeHtml(pendingSuggestion)}</div>
+    <div class="popover-actions">
+      <button class="decline-btn" id="decline-btn">Decline</button>
+      <button class="accept-btn"  id="accept-btn">Accept</button>
+    </div>`;
+
+  document.getElementById('accept-btn').addEventListener('click', acceptSuggestion);
+  document.getElementById('decline-btn').addEventListener('click', closePopover);
+}
+
+function acceptSuggestion() {
+  const textarea = document.getElementById('sermon-input');
+  const before = textarea.value.substring(0, selectionStart);
+  const after  = textarea.value.substring(selectionEnd);
+  textarea.value = before + pendingSuggestion + after;
+
+  // Update word count & re-trigger verse debounce
+  const wc = wordCount(textarea.value);
+  document.getElementById('word-count').textContent = `${wc} word${wc !== 1 ? 's' : ''}`;
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(fetchVerses, 2000);
+
+  closePopover();
+}
+
+function closePopover() {
+  enhancePopover.classList.remove('open');
+  pendingSuggestion = '';
+}
+
+popoverClose.addEventListener('click', closePopover);
+
+// Close popover on outside click
+document.addEventListener('mousedown', (e) => {
+  if (enhancePopover.classList.contains('open') &&
+      !enhancePopover.contains(e.target) &&
+      e.target !== enhanceBtn) {
+    closePopover();
+  }
+});
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+document.addEventListener('keydown', (e) => {
+  const view = document.getElementById('passage-view');
+  if (!view.classList.contains('open')) return;
+  if (e.key === 'ArrowLeft'  && currentIndex > 0)               { currentIndex--; loadPassage(currentIndex); }
+  if (e.key === 'ArrowRight' && currentIndex < verses.length-1) { currentIndex++; loadPassage(currentIndex); }
+  if (e.key === 'Escape') closePassage();
+});
+</script>
+</body>
+</html>
